@@ -311,6 +311,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-bottom-width: 2px;
             <button class="learn-mode active" data-direction="definition-to-word">정의 → 단어</button>
             <button class="learn-mode" data-direction="word-to-definition">단어 → 정의</button>
             <button class="learn-mode" data-direction="example-to-word">예문 빈칸 → 단어</button>
+            <button class="learn-mode" data-direction="example-word-choice">빈칸 객관식</button>
             <button class="learn-mode" data-direction="example-word-write">빈칸 주관식</button>
             <button class="learn-mode" data-direction="example-sentence-write">문장 주관식</button>
             <button class="learn-mode" data-direction="example-recall">예문 암기</button>
@@ -400,6 +401,7 @@ const DIRECTIONS = {
   'definition-to-word': { promptKey: 'defLabel', answerKey: 'term', short: '단어 고르기', title: '정의를 보고 단어 고르기', hint: '영어 정의를 읽고 알맞은 단어를 선택합니다.' },
   'word-to-definition': { promptKey: 'term', answerKey: 'defLabel', short: '정의 고르기', title: '단어를 보고 정의 고르기', hint: '단어를 보고 알맞은 영어 정의를 선택합니다.' },
   'example-to-word': { promptKey: 'cloze', answerKey: 'term', short: '예문 빈칸', title: '예문 빈칸을 보고 단어 고르기', hint: '예문의 빈칸에 들어갈 알맞은 단어를 선택합니다.' },
+  'example-word-choice': { promptKey: 'cloze', answerKey: 'term', short: '빈칸 객관식', title: '예문 빈칸에 알맞은 단어 고르기', hint: '예문의 빈칸에 들어갈 단어를 4개 보기 중에서 고릅니다. 숙달될 때까지 계속 객관식으로 나옵니다.', forceChoice: true, testable: false },
   'example-word-write': { promptKey: 'cloze', answerKey: 'term', short: '빈칸 주관식', title: '예문 빈칸에 알맞은 단어 타이핑하기', hint: '예문의 빈칸에 들어갈 단어를 직접 입력합니다.', forceWrite: true, testable: false },
   'example-sentence-write': { promptKey: 'audioPromptSentence', answerKey: 'sentence', short: '문장 주관식', title: '발음과 뜻을 듣고 예문 전체 타이핑하기', hint: '단어 발음과 한글 뜻을 듣고 해당 예문 전체를 영어로 직접 입력합니다.', forceWrite: true, testable: false },
   'example-recall': { promptKey: 'exampleKo', answerKey: 'sentence', short: '예문 암기', title: '한글 뜻만 보고 예문 떠올리기', hint: '한글 번역만 보고 영어 예문 전체를 마음속으로 떠올린 뒤 눌러서 확인합니다.', forceFlip: true, testable: false },
@@ -466,7 +468,7 @@ function directionOptionsHtml(name, selected) {
     `<label class="direction-option"><input type="radio" name="${name}" value="${value}" ${selected===value?'checked':''}><span><strong>${info.title}</strong><small>${info.hint}</small></span></label>`
   ).join('');
 }
-const EXAMPLE_DIRECTIONS = ['example-to-word', 'example-word-write', 'example-sentence-write', 'example-recall', 'example-scramble'];
+const EXAMPLE_DIRECTIONS = ['example-to-word', 'example-word-choice', 'example-word-write', 'example-sentence-write', 'example-recall', 'example-scramble'];
 function feedbackExtraFor(item, direction, exIndex = 0) {
   if (EXAMPLE_DIRECTIONS.includes(direction)) return item.pattern ? `패턴: ${item.pattern}` : '';
   if (direction === 'prep-phrase') return `${item.term} · ${item.definitionKo || item.definition} · ${revealedExample(item, exIndex)}`;
@@ -901,18 +903,24 @@ function createLearnQuestion() {
   const forceWrite = !!directionInfo(direction).forceWrite;
   const forceFlip = !!directionInfo(direction).forceFlip;
   const forceScramble = !!directionInfo(direction).forceScramble;
+  const forceChoice = !!directionInfo(direction).forceChoice;
   state.learn.current = item;
   state.learn.currentExampleIndex = 0;
   state.learn.audioAutoPlayed = false;
-  state.learn.type = forceFlip ? 'flip' : (forceScramble ? 'scramble' : (forceWrite ? 'write' : (!typable || level === 0 ? 'choice' : 'write')));
-  state.learn.options = state.learn.type === 'choice'
-    ? shuffleArray([item, ...shuffleArray(selectedItems().filter(other => other.term !== item.term)).slice(0, 3)]).map(option => answerFor(option, direction))
-    : [];
+  state.learn.type = forceFlip ? 'flip' : (forceScramble ? 'scramble' : (forceWrite ? 'write' : (forceChoice || !typable || level === 0 ? 'choice' : 'write')));
+  state.learn.options = state.learn.type === 'choice' ? learnChoiceOptions(item, direction, forceChoice) : [];
   if (state.learn.type === 'scramble') scrambleStateReset(state.learn, item, state.learn.currentExampleIndex);
   state.learn.answered = false;
   state.learn.chosen = '';
   state.learn.correct = false;
   state.learn.revealed = false;
+}
+// Four options: the answer plus three other words of the unit. For the blank multiple-choice mode,
+// words with the same part of speech come first so the sentence alone does not give the answer away.
+function learnChoiceOptions(item, direction, samePosFirst) {
+  const others = shuffleArray(selectedItems().filter(other => other.term !== item.term));
+  const ordered = samePosFirst ? [...others.filter(o => o.pos === item.pos), ...others.filter(o => o.pos !== item.pos)] : others;
+  return shuffleArray([item, ...ordered.slice(0, 3)]).map(option => answerFor(option, direction));
 }
 function scrambleStateReset(target, item, exIndex = 0) {
   target.scrambleTokens = revealedExample(item, exIndex).split(' ');
@@ -1014,7 +1022,7 @@ function renderLearn() {
         <div class="question-kicker">${directionInfo(direction).short} · ${isChoice ? '객관식 · 1–4 키로 선택' : (isFlip ? '암기 카드 · 눌러서 확인' : (isScramble ? '단어를 순서대로 클릭' : (direction === 'audio-to-word' ? '듣기 · 소리만 듣고 받아쓰기' : '직접 입력 · 기억에서 꺼내기')))}</div>
         ${direction === 'prep-phrase' ? `<div class="question-ko prep-meaning">${escapeText(prepMeaningText(item))}</div>` : ''}
         <div class="${(direction === 'example-recall' || direction === 'example-scramble') ? 'question-prompt-ko' : 'question-prompt'}">${escapeText(prompt)}</div>
-        ${(direction === 'example-to-word' || direction === 'example-word-write') ? `<div class="question-ko">${escapeText(exampleKo(item, exIdx))}</div>` : ''}
+        ${(direction === 'example-to-word' || direction === 'example-word-choice' || direction === 'example-word-write') ? `<div class="question-ko">${escapeText(exampleKo(item, exIdx))}</div>` : ''}
         ${direction === 'example-sentence-write' ? `<div class="question-ko">${escapeText(exampleKo(item, exIdx))} · 위 뜻이 담긴 예문을 영어로 써보세요</div>` : ''}
         ${(direction === 'audio-to-word' || direction === 'example-sentence-write') ? `<div style="text-align:center;margin-top:18px"><button class="button primary test-start" id="audio-play-btn">🔊 다시 듣기</button></div>` : ''}
       </div>
