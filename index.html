@@ -155,6 +155,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-bottom-width: 2px;
 .learn-feedback.good { background: #e2f3ea; }
 .learn-feedback.bad { background: #fbe9e7; }
 .learn-feedback strong { display: block; }
+.answer-meaning { display: block; margin-top: 4px; font-size: 16px; line-height: 1.5; }
 .feedback-extra { display: block; margin-top: 5px; color: rgba(27,36,54,.65); font-size: 13px; line-height: 1.5; }
 .sentence-diff { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.6); font-size: 14px; line-height: 1.7; }
 .diff-row + .diff-row { margin-top: 4px; }
@@ -1038,7 +1039,7 @@ function renderLearn() {
           const className = state.learn.answered ? (option === correctAnswer ? 'correct' : (option === state.learn.chosen ? 'wrong' : '')) : '';
           return `<button class="choice ${className}" data-answer="${escapeText(option)}" ${state.learn.answered?'disabled':''}><span class="choice-number">${optionIndex + 1}</span>${escapeText(option)}</button>`;
         }).join('')}</div>` : `<form class="answer-form" id="answer-form"><input class="answer-input" id="answer-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${direction === 'example-sentence-write' ? '예문 전체를 영어로 입력하세요' : (direction === 'prep-phrase' ? '빈칸에 들어갈 전치사 (두 단어면 띄어 쓰기)' : '영단어를 입력하세요')}" value="${escapeText(state.learn.chosen)}" ${state.learn.answered?'disabled':''}><button class="button primary" type="submit" ${state.learn.answered?'disabled':''}>확인</button></form>`)}
-        ${state.learn.answered ? `<div class="learn-feedback ${state.learn.correct?'good':'bad'}"><div><strong>${state.learn.correct?'정답입니다!':'다시 기억해 보세요.'}</strong>${state.learn.correct ? `${escapeText(item.term)} · ${escapeText(defLabel(item))}` : `${direction === 'example-sentence-write' ? wordDiffHtml(state.learn.chosen, correctAnswer) : ''}정답은 <b>${escapeText(correctAnswer)}</b>입니다.`}${feedbackExtra ? `<span class="feedback-extra">${escapeText(feedbackExtra)}</span>` : ''}</div><button class="button primary" id="next-question">다음 문제 →</button></div>` : ''}
+        ${state.learn.answered ? `<div class="learn-feedback ${state.learn.correct?'good':'bad'}"><div><strong>${state.learn.correct?'정답입니다!':'다시 기억해 보세요.'}</strong>${state.learn.correct ? `${escapeText(item.term)} · ${escapeText(defLabel(item))}` : `${direction === 'example-sentence-write' ? wordDiffHtml(state.learn.chosen, correctAnswer) : ''}${direction === 'example-word-choice' ? `<span class="answer-meaning"><b>${escapeText(item.term)}</b> - ${escapeText(item.definitionKo || item.definition)}</span>` : `정답은 <b>${escapeText(correctAnswer)}</b>입니다.`}`}${feedbackExtra ? `<span class="feedback-extra">${escapeText(feedbackExtra)}</span>` : ''}</div><button class="button primary" id="next-question">다음 문제 →</button></div>` : ''}
       </div>
     </div>
     <div class="learn-utility"><button class="button" id="dont-know">${state.learn.answered?'진행 기록 초기화':'잘 모르겠어요'}</button>${isSentenceDir ? `<button class="star-toggle ${starred?'starred':''}" id="star-toggle" title="이 문장 즐겨찾기">${starred?'★ 즐겨찾기됨':'☆ 즐겨찾기'}</button>` : ''}<button class="button" id="learn-speak">◖) 정답 발음</button></div>`;
