@@ -1029,7 +1029,7 @@ function renderLearn() {
         <div class="question-kicker">${directionInfo(direction).short} · ${isChoice ? '객관식 · 1–4 키로 선택' : (isFlip ? '암기 카드 · 눌러서 확인' : (isScramble ? '단어를 순서대로 클릭' : (direction === 'audio-to-word' ? '듣기 · 소리만 듣고 받아쓰기' : '직접 입력 · 기억에서 꺼내기')))}</div>
         ${direction === 'prep-phrase' ? `<div class="question-ko prep-meaning">${escapeText(prepMeaningText(item))}</div>` : ''}
         <div class="${(direction === 'example-recall' || direction === 'example-scramble') ? 'question-prompt-ko' : 'question-prompt'}">${escapeText(prompt)}</div>
-        ${(direction === 'example-to-word' || direction === 'example-word-choice' || direction === 'example-word-write') ? `<div class="question-ko">${escapeText(exampleKo(item, exIdx))}</div>` : ''}
+        ${(direction === 'example-to-word' || direction === 'example-word-write') ? `<div class="question-ko">${escapeText(exampleKo(item, exIdx))}</div>` : ''}
         ${direction === 'example-sentence-write' ? `<div class="question-ko">${escapeText(exampleKo(item, exIdx))} · 위 뜻이 담긴 예문을 영어로 써보세요</div>` : ''}
         ${(direction === 'audio-to-word' || direction === 'example-sentence-write') ? `<div style="text-align:center;margin-top:18px"><button class="button primary test-start" id="audio-play-btn">🔊 다시 듣기</button></div>` : ''}
       </div>
